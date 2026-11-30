@@ -8,7 +8,7 @@
     transition-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
     transition: border 0.3s cubic-bezier(0.25, 0.8, 0.5, 1);
     border-radius: 4px;
-    color: rgba(0, 0, 0, 0.38);
+    color: rgba(var(--m-theme-on-surface), var(--m-disabled-opacity));
     padding: 10px;
 }
 

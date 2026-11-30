@@ -25,6 +25,9 @@ public partial class ExpansionAppWrapper
     [Inject]
     public GlobalConfig GlobalConfig { get; set; } = null!;
 
+    // 手写的 m-list-item 需要自带主题类，跟随当前明/暗主题而不是写死 theme--light。
+    private string ThemeClass => GlobalConfig.Dark ? "theme--dark" : "theme--light";
+
     private bool IsAppInMaintenance =>
         UseSappNav && string.Equals(Value.GetData(AppStatusKey), MaintenanceStatus, StringComparison.OrdinalIgnoreCase);
 

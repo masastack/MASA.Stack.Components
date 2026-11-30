@@ -12,6 +12,9 @@ html {
     --ms-surface-subtle: #F6F8FD;
     --ms-border: #E4E8F3;
     --ms-box-shadow-color: 112, 144, 176;
+    /* Attention accent (favorite star, maintenance lock, impersonation banner), an rgb triplet like --m-theme-*.
+       The Stack default keeps its amber; themed skins switch to their own warning role below. */
+    --ms-color-highlight-rgb: 255, 181, 71;
 
     /* G2 — shape & typography */
     --ms-radius-sm: 2px;
@@ -24,6 +27,15 @@ html {
     --ms-shadow-2: 0px 5px 5px -3px rgba(0, 0, 0, 0.2), 0px 8px 10px 1px rgba(0, 0, 0, 0.14), 0px 3px 14px 2px rgba(0, 0, 0, 0.12);
     /* masa-blazor.css .elevation-16 */
     --ms-shadow-3: 0px 8px 10px -5px rgba(0, 0, 0, 0.2), 0px 16px 24px 2px rgba(0, 0, 0, 0.14), 0px 6px 30px 5px rgba(0, 0, 0, 0.12);
+}
+
+/* Themed skins own the 27 roles of both schemes, so the accent follows the skin and the light/dark mode automatically. */
+html[data-skin-profile="themed"] {
+    --ms-color-highlight-rgb: var(--m-theme-warning);
+}
+
+.masa-highlight--text {
+    color: rgb(var(--ms-color-highlight-rgb)) !important;
 }
 
 h1:focus {
@@ -460,7 +472,8 @@ h1:focus {
     color: var(--ms-color-emphasis2);
 }
 
-.elevation-tab .theme--light.m-btn--active:hover::before, .elevation-tab .theme--light.m-btn--active::before {
+.elevation-tab .theme--light.m-btn--active:hover::before, .elevation-tab .theme--light.m-btn--active::before,
+.elevation-tab .theme--dark.m-btn--active:hover::before, .elevation-tab .theme--dark.m-btn--active::before {
     opacity: 0;
 }
 
@@ -543,7 +556,7 @@ h1:focus {
     margin-top: 3px;
 }
 
-.masa-stack-components .m-messages.theme--light.error--text {
+.masa-stack-components .m-messages.error--text {
     margin-top: 10px !important;
     font-size: 0.625rem !important;
     font-weight: 400 !important;

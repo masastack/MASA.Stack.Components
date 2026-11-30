@@ -20,7 +20,7 @@
             </MButton>
             @if (Clearable && (StartDateTime.HasValue || EndDateTime.HasValue))
             {
-                <SIcon ToolTip="@T(scope : DateTimeRangeScope,"Clear")" IsDefaultToolTip="false" OnClick="ClearClick" OnClickPreventDefault OnClickStopPropagation Class="mr-1" Color="grey lighten-2">mdi-close-circle</SIcon>
+                <SIcon ToolTip="@T(scope : DateTimeRangeScope,"Clear")" IsDefaultToolTip="false" OnClick="ClearClick" OnClickPreventDefault OnClickStopPropagation Class="mr-1 regular3--text">mdi-close-circle</SIcon>
             }
             @if (ShowTimeZoneSelector)
             {

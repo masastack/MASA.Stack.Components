@@ -1,20 +1,27 @@
-﻿.m-sheet-dialog-overlay {
-    background-color: #141726 !important;
+﻿/* 遮罩与头部文字使用主题的 inverse 角色：浅色主题下是深色遮罩 + 浅色文字，深色主题下自动反过来，始终保持对比度。 */
+.m-sheet-dialog-overlay {
+    background-color: rgba(var(--m-theme-inverse-surface)) !important;
+    color: rgba(var(--m-theme-inverse-on-surface));
     opacity: 0.8;
     transition: .2s ease opacity;
 }
 
     .m-sheet-dialog-overlay:hover {
-        background-color: #141726 !important;
+        background-color: rgba(var(--m-theme-inverse-surface)) !important;
         opacity: 0.9;
+    }
+
+    .m-sheet-dialog-overlay .m-sheet-dialog-title {
+        color: rgba(var(--m-theme-inverse-on-surface));
     }
 
     .m-sheet-dialog-overlay ::deep .close-icon {
         border-radius: 50%;
+        color: rgba(var(--m-theme-inverse-on-surface)) !important;
     }
     
     .m-sheet-dialog-overlay:hover ::deep .close-icon {
-        background: rgba(var(--m-theme-surface-container));
+        background: rgba(var(--m-theme-inverse-on-surface));
         border-radius: 50%;
-        color: #141726 !important;
+        color: rgba(var(--m-theme-inverse-surface)) !important;
     }
