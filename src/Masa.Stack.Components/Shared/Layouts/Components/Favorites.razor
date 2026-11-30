@@ -61,7 +61,7 @@
                         <span Class="btn">@T(item.Nav.Name)</span>
                     </MListItemContent>
                     <MListItemIcon Class="my-1">
-                        <MButton Color="@(item.Favorite ? "#FFB547" : "")"
+                        <MButton Class="@(item.Favorite ? "masa-highlight--text" : null)"
                                   OnClickStopPropagation
                                  Icon
                                  OnClick="() => ToggleFavorite(item.Nav.Code)">

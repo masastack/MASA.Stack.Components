@@ -2,17 +2,16 @@
 @using Masa.BuildingBlocks.StackSdks.Mc
 @inherits MasaComponentBase
 @inject IMcClient McClient
-@inject ILogger<Notification> Logger
 
 <div class="notice">
-    <MMenu OffsetY Bottom @bind-Value="_showMenu">
+    <MMenu OffsetY Bottom @bind-Value="_showMenu" ContentClass="@(_showMenu ? "mt-2 rounded-t-xl" : "")">
         <ActivatorContent>
             <MButton Icon
                      Width="40"
                      Height="40"
                      Class="emphasis2--text"
                      OnClick="HandleOpenOnClick"
-                     @attributes="@(_showMenu?context.Attrs:null)">
+                     @attributes="@(_showMenu ? context.Attrs : null)">
                 @if (!NoticeState.IsRead)
                 {
                     <MBadge Bordered OverLap Dot Color="error">
@@ -42,7 +41,7 @@
                 <MList ThreeLine>
                     @foreach (var item in NoticeState.Notices)
                     {
-                        <MListItem Link OnClick="()=>NavigateToNotificationCenter(item.Id)">
+                        <MListItem Link OnClick="() => NavigateToNotificationCenter(item.Id)">
                             <MListItemAvatar Class="mt-2">
                                 @if (item.IsRead)
                                 {
@@ -65,7 +64,7 @@
                     }
                 </MList>
                 <MList Dense>
-                    <MListItem Link Class="pt-2" Style="box-shadow: inset 0px 1px 0px var(--ms-border)" OnClick="()=>NavigateToNotificationCenter(null)">
+                    <MListItem Link Class="pt-2" Style="box-shadow: inset 0px 1px 0px var(--ms-border)" OnClick="() => NavigateToNotificationCenter(null)">
                         <MListItemIcon Class="mr-0">
                             <MIcon Size="16" Color="regular2" Class="pr-3">mdi-keyboard-backspace</MIcon>
                         </MListItemIcon>

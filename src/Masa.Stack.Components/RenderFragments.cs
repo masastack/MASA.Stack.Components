@@ -90,7 +90,7 @@ public static class RenderFragments
         return builder =>
         {
             builder.OpenElement(0, "label");
-            builder.AddAttribute(1, "class", "red--text mr-1");
+            builder.AddAttribute(1, "class", "error--text mr-1");
             builder.AddContent(2, "*");
             builder.CloseElement();
             builder.AddContent(3, label);
