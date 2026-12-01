@@ -1,0 +1,6 @@
+@namespace Masa.Stack.Components
+
+<div @ref="_host" class="s-monaco-editor rounded-2 @Class" style="background:@_background;@Style">
+    @HeaderContent
+    <MMonacoEditor @ref="_editor" Style="min-height: 312px;" Height="@Height" Value="@Value" ValueChanged="ValueChanged" InitOptions="InitOptions" />
+</div>
