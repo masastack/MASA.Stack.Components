@@ -6,10 +6,15 @@
 
 <p role="status">Current count: @_currentCount</p>
 
+<SMonacoEditor @bind-Value="_content" Language="@_language" Height="480px" />
+
 <MButton Color="primary" OnClick="IncrementCount">Click me</MButton>
 
 @code {
     private int _currentCount = 0;
+
+    private string _content = "";
+    private string _language = "json";
 
     private void IncrementCount()
     {
