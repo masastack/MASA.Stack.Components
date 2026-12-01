@@ -8,11 +8,14 @@ public partial class SMonacoEditor : IDisposable
 {
     private const string ModulePath = "./_content/Masa.Stack.Components/js/monaco-theme.js";
 
+    // Injected by the framework, so the compiler's non-null warning does not apply.
+#pragma warning disable CS8618
     [Inject]
-    private SkinManager SkinManager { get; set; } = default!;
+    private SkinManager SkinManager { get; set; }
 
     [Inject]
-    private IJSRuntime Js { get; set; } = default!;
+    private IJSRuntime Js { get; set; }
+#pragma warning restore CS8618
 
     [Parameter]
     public string Value { get; set; } = string.Empty;
@@ -210,6 +213,14 @@ public partial class SMonacoEditor : IDisposable
 
     public void Dispose()
     {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing || _disposed) return;
+
         _disposed = true;
         SkinManager.Changed -= OnSkinChanged;
         _ = _module?.DisposeAsync();

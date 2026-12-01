@@ -37,7 +37,7 @@ const palette = [
     ['highlight', 'rgb(var(--ms-color-highlight-rgb, 255, 125, 0))'],
 ];
 
-const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toRgb = hex => [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
 const fromRgb = rgb => '#' + rgb.map(hex2).join('');
 const mix = (a, b, ratio) => { const x = toRgb(a), y = toRgb(b); return fromRgb(x.map((v, i) => v * ratio + y[i] * (1 - ratio))); };
 const luminance = hex => { const [r, g, b] = toRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
