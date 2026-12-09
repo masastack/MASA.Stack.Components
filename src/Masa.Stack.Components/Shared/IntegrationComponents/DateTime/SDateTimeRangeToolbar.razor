@@ -330,8 +330,12 @@
 
     private Task Refresh() => UpdateRangeDateTimeToLatest();
 
-    public void Dispose()
+    protected override ValueTask DisposeAsyncCore()
     {
+        // 基类链（NextTickComponentBase）实现的是 IAsyncDisposable，Blazor 只走 DisposeAsync；
+        // 写 public void Dispose() 是永远不会被调用的死代码——离开页面后定时器会继续触发自动刷新。
         _timer?.Dispose();
+        _timer = null;
+        return base.DisposeAsyncCore();
     }
 }

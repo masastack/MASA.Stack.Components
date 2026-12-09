@@ -100,7 +100,7 @@ namespace Masa.Stack.Components.Layouts
             {
                 if (!string.IsNullOrWhiteSpace(currentNav.MatchPattern))
                 {
-                    var intersection = GetIntersection(currentNav.Url, absolutePath);
+                    var intersection = GetIntersection(currentNav.Url!, absolutePath);
                     extra = absolutePath.Replace(intersection, "", StringComparison.OrdinalIgnoreCase);
                 }
                 else
@@ -108,28 +108,6 @@ namespace Masa.Stack.Components.Layouts
                     extra = absolutePath.Replace(currentNav.Url!, string.Empty, StringComparison.OrdinalIgnoreCase);
                     extra = extra.Trim('/');
                 }
-            }
-
-            string GetIntersection(string left, string right)
-            {
-                var str1 = left.ToLower();
-                var str2 = right.ToLower();
-                int index = 0;
-
-                var maxLength = Math.Max(str1.Length, str2.Length);
-
-                for (int i = 0; i < maxLength; i++)
-                {
-                    if (str1[i] == str2[i])
-                    {
-                        continue;
-                    }
-
-                    index = i;
-                    break;
-                }
-
-                return index == 0 ? string.Empty : left[..index];
             }
 
             if (currentNav.ParentCode != null)
@@ -203,6 +181,34 @@ namespace Masa.Stack.Components.Layouts
         }
 
         private List<BreadcrumbItem> Items { get; set; } = new();
+
+        /// <summary>
+        /// 取两个路径的公共前缀（忽略大小写），用于把 MatchPattern 匹配到的长路径裁掉菜单 URL 的公共部分。
+        /// </summary>
+        /// <remarks>
+        /// 循环上界必须取两者长度的<b>较小值</b>：一个路径是另一个的前缀时（如 <c>/job</c> 与 <c>/job/1</c>），
+        /// 若用较大值，会在较短的那个字符串上索引越界抛 <see cref="IndexOutOfRangeException"/>。
+        /// 此时公共前缀就是较短的那个路径本身。
+        /// </remarks>
+        internal static string GetIntersection(string left, string right)
+        {
+            var str1 = left.ToLowerInvariant();
+            var str2 = right.ToLowerInvariant();
+            var minLength = Math.Min(str1.Length, str2.Length);
+
+            for (var i = 0; i < minLength; i++)
+            {
+                if (str1[i] == str2[i])
+                {
+                    continue;
+                }
+
+                return i == 0 ? string.Empty : left[..i];
+            }
+
+            // 整段比较完都没有差异：较短的那个路径就是公共前缀
+            return str1.Length <= str2.Length ? left : right;
+        }
 
         private IList<Nav> GetParents(string parentCode)
         {
