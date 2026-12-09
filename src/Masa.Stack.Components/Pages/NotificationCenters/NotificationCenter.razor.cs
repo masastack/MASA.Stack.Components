@@ -21,15 +21,17 @@ public partial class NotificationCenter : MasaComponentBase
 
     protected override void OnParametersSet()
     {
-        if (string.IsNullOrEmpty(MessageId))
+        // 路由 {MessageId} 没有约束，/notification-center/abc 也会匹配进来；
+        // 非法 Guid 不能让页面崩，按「未选中消息」处理（与 MessageId 为空的表现一致）。
+        if (Guid.TryParse(MessageId, out var messageId))
         {
-            _detailShow = false;
-            _messageId = default(Guid);
+            _messageId = messageId;
+            _detailShow = true;
         }
         else
         {
-            _messageId = Guid.Parse(MessageId);
-            _detailShow = true;
+            _messageId = default;
+            _detailShow = false;
         }
     }
 

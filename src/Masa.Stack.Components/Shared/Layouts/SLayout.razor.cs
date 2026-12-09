@@ -617,6 +617,9 @@ public partial class SLayout
     {
         _sessionRevocationWatcher?.Stop();
         NavigationManager.LocationChanged -= HandleLocationChanged;
+        // OnInitialized 里订阅的两个事件都要成对退订：I18nCache 是 scoped（WASM 下与应用同生命周期），
+        // 漏退订会让已释放的布局继续被回调 InvokeAsync(StateHasChanged)，且多次进出布局会累积重复处理器。
+        I18nCache.OnSectionUpdated -= HandleSectionUpdated;
     }
 
     private string NormalizeUri(string uri)

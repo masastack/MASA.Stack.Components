@@ -137,7 +137,8 @@
         Cols = cols;
         ItemsPerPage = 12 / cols;
 
-        Length = Items!.Count() / ItemsPerPage;
+        // 向上取整：13 条 / 每页 4 条要 4 页，整除会把最后一页的条目永远翻不到
+        Length = (Items!.Count() + ItemsPerPage - 1) / ItemsPerPage;
         if (Length == 0)
         {
             Length = 1;
