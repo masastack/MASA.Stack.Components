@@ -1,4 +1,6 @@
-﻿namespace Masa.Stack.Components.OpenTelemetry.Blazor;
+﻿using Masa.Stack.Components.OpenTelemetry.UiTrace;
+
+namespace Masa.Stack.Components.OpenTelemetry.Blazor;
 
 public partial class MasaBlazorOpenTelemetryBasePage : NextTickComponentBase
 {
@@ -73,6 +75,10 @@ public partial class MasaBlazorOpenTelemetryBasePage : NextTickComponentBase
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && isPage)
+        {
+            await UiTraceHostSetup.EnsureScriptAsync(JSRuntime);
+        }
         if (firstRender && string.IsNullOrEmpty(MasaBlazorActivityContent.UserAgent))
         {
             MasaBlazorActivityContent.UserAgent = await JSRuntime.InvokeAsync<string>("eval", "navigator.userAgent");
