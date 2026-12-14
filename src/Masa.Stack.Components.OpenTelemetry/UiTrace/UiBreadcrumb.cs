@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.JSInterop;
 
 namespace Masa.Stack.Components.OpenTelemetry.UiTrace;
@@ -68,26 +69,13 @@ public sealed class UiBreadcrumb
 public static class UiBreadcrumbStore
 {
     private const int Capacity = 30;
-#if NET9_0_OR_GREATER
-    private static readonly System.Threading.Lock Gate = new();
-#else
-    private static readonly object Gate = new();
-#endif
-    private static readonly Queue<UiBreadcrumb> Items = new();
+    // 线程安全队列，无需加锁；超出容量时并发下可能短暂多出几条，不影响“最近 N 条”的语义
+    private static readonly ConcurrentQueue<UiBreadcrumb> Items = new();
 
     /// <summary>
     /// 最近一条轨迹，没有则为 null
     /// </summary>
-    public static UiBreadcrumb? Latest
-    {
-        get
-        {
-            lock (Gate)
-            {
-                return Items.Count == 0 ? null : Items.Last();
-            }
-        }
-    }
+    public static UiBreadcrumb? Latest => Items.LastOrDefault();
 
     [JSInvokable("PushUiBreadcrumb")]
     public static void Push(UiBreadcrumb item)
@@ -95,11 +83,9 @@ public static class UiBreadcrumbStore
         if (item == null)
             return;
         item.Time = DateTime.Now;
-        lock (Gate)
+        Items.Enqueue(item);
+        while (Items.Count > Capacity && Items.TryDequeue(out _))
         {
-            Items.Enqueue(item);
-            while (Items.Count > Capacity)
-                Items.Dequeue();
         }
     }
 
@@ -108,9 +94,7 @@ public static class UiBreadcrumbStore
     /// </summary>
     public static IReadOnlyList<UiBreadcrumb> Recent(int count)
     {
-        lock (Gate)
-        {
-            return Items.Skip(Math.Max(0, Items.Count - count)).ToList();
-        }
+        var snapshot = Items.ToArray();
+        return snapshot.Skip(Math.Max(0, snapshot.Length - count)).ToList();
     }
 }

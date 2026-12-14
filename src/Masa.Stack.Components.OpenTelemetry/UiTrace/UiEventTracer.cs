@@ -20,14 +20,24 @@ public static class UiEventTracer
     private static readonly ConcurrentDictionary<MethodBase, string> MethodNames = new();
     private static readonly AsyncLocal<UiEventScope?> Current = new();
 
-    // EventCallbackWorkItem 的处理委托没有公开访问器；用 UnsafeAccessor 读取，替代反射绕过可访问性（运行时改名时抛异常，由调用方捕获）
+    // EventCallbackWorkItem 的处理委托没有公开访问器；用 UnsafeAccessor 读取，替代反射绕过可访问性（运行时改名时抛 MissingMemberException，由 GetDelegate 处理）
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_delegate")]
     private static extern ref MulticastDelegate? DelegateOf(ref EventCallbackWorkItem item);
 
     /// <summary>
-    /// 取出事件回调实际要调用的委托（可能是多播），失败时抛异常
+    /// 取出事件回调实际要调用的委托（可能是多播）；运行时内部字段改名等导致无法读取时返回 null
     /// </summary>
-    internal static MulticastDelegate? GetDelegate(EventCallbackWorkItem callback) => DelegateOf(ref callback);
+    internal static MulticastDelegate? GetDelegate(EventCallbackWorkItem callback)
+    {
+        try
+        {
+            return DelegateOf(ref callback);
+        }
+        catch (MissingMemberException)
+        {
+            return null;
+        }
+    }
 
     public static UiEventScope Begin(ILogger? logger, object component, EventCallbackWorkItem callback, object? arg, NavigationManager? navigationManager)
     {
