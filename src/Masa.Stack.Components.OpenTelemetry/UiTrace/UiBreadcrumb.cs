@@ -84,9 +84,7 @@ public static class UiBreadcrumbStore
             return;
         item.Time = DateTime.Now;
         Items.Enqueue(item);
-        while (Items.Count > Capacity && Items.TryDequeue(out _))
-        {
-        }
+        while (Items.Count > Capacity && Items.TryDequeue(out _)) ;
     }
 
     /// <summary>
