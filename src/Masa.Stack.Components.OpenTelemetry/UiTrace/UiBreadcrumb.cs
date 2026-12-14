@@ -68,7 +68,11 @@ public sealed class UiBreadcrumb
 public static class UiBreadcrumbStore
 {
     private const int Capacity = 30;
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock Gate = new();
+#else
     private static readonly object Gate = new();
+#endif
     private static readonly Queue<UiBreadcrumb> Items = new();
 
     /// <summary>

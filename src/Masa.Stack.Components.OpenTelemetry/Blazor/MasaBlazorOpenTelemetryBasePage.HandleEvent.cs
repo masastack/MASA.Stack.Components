@@ -9,14 +9,14 @@ namespace Masa.Stack.Components.OpenTelemetry.Blazor;
 /// </summary>
 public partial class MasaBlazorOpenTelemetryBasePage : IHandleEvent
 {
-    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg)
     {
-        var trace = UiEventTracer.Begin(Logger, this, callback, arg, NavigationManager);
+        var trace = UiEventTracer.Begin(Logger, this, item, arg, NavigationManager);
         trace.MarkInvoke();
         Task task;
         try
         {
-            task = callback.InvokeAsync(arg);
+            task = item.InvokeAsync(arg);
         }
         catch (Exception ex)
         {

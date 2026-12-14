@@ -18,10 +18,12 @@ public static class UiEventData
     private const int MaxValueLength = 500;
     private const int MaxStringLength = 100;
 
-    private static readonly Regex SensitiveName = new("password|pwd|token|secret|passwd|密码", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex SensitiveJson = new("\"([^\"]*(?:password|pwd|token|secret|passwd)[^\"]*)\"\\s*:\\s*\"[^\"]*\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex HoistedName = new(@"^<(.+)>\d+__\d+$", RegexOptions.Compiled);
-    private static readonly FieldInfo? DelegateField = typeof(EventCallbackWorkItem).GetField("_delegate", BindingFlags.Instance | BindingFlags.NonPublic);
+    // 日志采集不能因为正则回溯拖慢或卡住业务，统一限时
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
+
+    private static readonly Regex SensitiveName = new("password|pwd|token|secret|passwd|密码", RegexOptions.IgnoreCase | RegexOptions.Compiled, RegexTimeout);
+    private static readonly Regex SensitiveJson = new("\"([^\"]*(?:password|pwd|token|secret|passwd)[^\"]*)\"\\s*:\\s*\"[^\"]*\"", RegexOptions.IgnoreCase | RegexOptions.Compiled, RegexTimeout);
+    private static readonly Regex HoistedName = new(@"^<(.+)>\d+__\d+$", RegexOptions.Compiled, RegexTimeout);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -39,7 +41,7 @@ public static class UiEventData
         var data = new Dictionary<string, object?>();
         try
         {
-            if (DelegateField?.GetValue(callback) is MulticastDelegate multicast)
+            if (UiEventTracer.GetDelegate(callback) is { } multicast)
             {
                 foreach (var d in multicast.GetInvocationList())
                     CollectClosure(d.Target, data, 0);
@@ -68,7 +70,8 @@ public static class UiEventData
         if (target == null || depth > 2 || !IsCompilerGenerated(target.GetType()))
             return;
 
-        foreach (var field in target.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+        // lambda 闭包类（<>c__DisplayClass）的捕获变量字段由编译器生成为 public，无需绕过可访问性
+        foreach (var field in target.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public))
         {
             if (field.Name.StartsWith("<>4__this", StringComparison.Ordinal))
                 continue;
@@ -96,15 +99,35 @@ public static class UiEventData
 
     private static string CleanName(string fieldName)
     {
-        var m = HoistedName.Match(fieldName);
-        return m.Success ? m.Groups[1].Value : fieldName;
+        try
+        {
+            var m = HoistedName.Match(fieldName);
+            return m.Success ? m.Groups[1].Value : fieldName;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return fieldName;
+        }
+    }
+
+    // 匹配超时按敏感处理，宁可多脱敏也不泄露
+    private static bool IsSensitiveName(string name)
+    {
+        try
+        {
+            return SensitiveName.IsMatch(name);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return true;
+        }
     }
 
     private static string FormatValue(string name, object? value)
     {
         if (value == null)
             return "null";
-        if (SensitiveName.IsMatch(name))
+        if (IsSensitiveName(name))
             return "***";
 
         string text;
@@ -124,8 +147,9 @@ public static class UiEventData
                 {
                     text = SensitiveJson.Replace(JsonSerializer.Serialize(value, JsonOptions), "\"$1\":\"***\"");
                 }
-                catch
+                catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
+                    // 序列化失败或脱敏正则超时：不输出原值，只记录类型名
                     text = value.GetType().FullName ?? value.GetType().Name;
                 }
 

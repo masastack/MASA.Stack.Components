@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Masa.Stack.Components.OpenTelemetry.UiTrace;
@@ -15,9 +17,17 @@ public static class UiEventTracer
     /// </summary>
     public const string RecordedKey = "IsRecored";
 
-    private static readonly FieldInfo? DelegateField = typeof(EventCallbackWorkItem).GetField("_delegate", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly ConcurrentDictionary<MethodBase, string> MethodNames = new();
     private static readonly AsyncLocal<UiEventScope?> Current = new();
+
+    // EventCallbackWorkItem 的处理委托没有公开访问器；用 UnsafeAccessor 读取，替代反射绕过可访问性（运行时改名时抛异常，由调用方捕获）
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_delegate")]
+    private static extern ref MulticastDelegate? DelegateOf(ref EventCallbackWorkItem item);
+
+    /// <summary>
+    /// 取出事件回调实际要调用的委托（可能是多播），失败时抛异常
+    /// </summary>
+    internal static MulticastDelegate? GetDelegate(EventCallbackWorkItem callback) => DelegateOf(ref callback);
 
     public static UiEventScope Begin(ILogger? logger, object component, EventCallbackWorkItem callback, object? arg, NavigationManager? navigationManager)
     {
@@ -68,7 +78,7 @@ public static class UiEventTracer
     {
         try
         {
-            if (DelegateField?.GetValue(callback) is MulticastDelegate multicast)
+            if (GetDelegate(callback) is { } multicast)
                 return string.Join(" | ", multicast.GetInvocationList().Select(d => FormatMethod(d.Method)));
         }
         catch
@@ -86,7 +96,7 @@ public static class UiEventTracer
     {
         try
         {
-            if (DelegateField?.GetValue(callback) is MulticastDelegate multicast)
+            if (GetDelegate(callback) is { } multicast)
             {
                 var method = multicast.GetInvocationList().Select(d => d.Method).FirstOrDefault(m => !m.Name.Contains('<'));
                 if (method != null)
@@ -273,18 +283,18 @@ public sealed class UiEventScope
             var track = b?.Track;
             var text = b?.Text;
             if (HasChinese(track))
-                return track!;
+                return track;
             if (HasChinese(text))
-                return text!;
+                return text;
             if (!string.IsNullOrWhiteSpace(track))
-                return track!;
+                return track;
             if (!string.IsNullOrWhiteSpace(text))
-                return text!;
+                return text;
             return UiEventTracer.ResolveHandlerLabel(_callback, _component, _arg);
         }
     }
 
-    private static bool HasChinese(string? value)
+    private static bool HasChinese([NotNullWhen(true)] string? value)
         => !string.IsNullOrEmpty(value) && value.Any(c => c >= '\u4e00' && c <= '\u9fff');
 
     private string DescribeSource() => MatchedBreadcrumb?.ToString() ?? "(no dom trace)";
