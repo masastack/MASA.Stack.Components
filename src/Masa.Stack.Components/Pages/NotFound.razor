@@ -13,8 +13,15 @@
                  Dark
                  Tile
                  Color="primary"
-                 Href="/">
+                 Href="@HomeHref">
             @I18n.T("BackToHome")
         </MButton>
     </MContainer>
 </MRow>
+
+@code {
+    /// <summary>
+    /// 微前端(SPA)模式下回到当前模块首页(<c>/{project}/</c>)，独立部署时回到站点根路径 <c>/</c>。
+    /// </summary>
+    private string HomeHref => NavigationManager.IsMicroFrontend ? NavigationManager.ProjectPrefix : "/";
+}
