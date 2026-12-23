@@ -21,8 +21,29 @@ public sealed class SkinCatalogOptions
     /// </summary>
     public string? CatalogPath { get; set; }
 
-    internal string ResolveCatalogPath(bool isMicroFrontend) =>
-        CatalogPath ?? (isMicroFrontend ? ShellCatalogPath : HostCatalogPath);
+    /// <summary>
+    /// Full URL of <c>skins.json</c> on a CDN (for example <c>https://static.example.com/masa-skins/stable/skins.json</c>).
+    /// When set, the catalog and every skin stylesheet are loaded only from this origin unless <see cref="CatalogPath"/> is set.
+    /// A URL ending in <c>/</c> is completed with <c>skins.json</c>. Stack micro frontends bind this from configuration
+    /// (for example <c>appsettings.json</c> → <c>SkinCatalogCdnUrl</c>).
+    /// </summary>
+    public string? CdnCatalogUrl { get; set; }
+
+    internal string ResolveCatalogPath(bool isMicroFrontend)
+    {
+        if (!string.IsNullOrWhiteSpace(CatalogPath))
+        {
+            return CatalogPath.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(CdnCatalogUrl))
+        {
+            var url = CdnCatalogUrl.Trim();
+            return url.EndsWith('/') ? url + "skins.json" : url;
+        }
+
+        return isMicroFrontend ? ShellCatalogPath : HostCatalogPath;
+    }
 
     /// <summary>
     /// The skin used until the user picks one. <c>null</c>, empty or the legacy value <c>"default"</c> mean the

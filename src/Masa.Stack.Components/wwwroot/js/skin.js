@@ -23,15 +23,39 @@ export function getSavedComponentLayer() {
     try { return localStorage.getItem(componentsKey); } catch { return null; }
 }
 
+/** Absolute URL, site-root path, or package-relative path. */
+function resolveHref(href) {
+    if (!href) return '';
+    if (/^https?:\/\//i.test(href)) return href;
+    if (href.startsWith('/')) return new URL(href, window.location.origin).href;
+    return new URL(href, assetBase).href;
+}
+
+// Single catalog source (no local fallback chain): the timeout exists so a blackholed CDN fails fast and frees
+// SkinManager's init gate instead of hanging for the browser default. Kept above slow cold-start budgets (89 KB json).
+const catalogFetchTimeoutMs = 5000;
+
 /** Fetches skins.json and returns its text; SkinManager parses and validates it. */
 export async function loadCatalog(path) {
-    const response = await fetch(new URL(path, assetBase).href, { cache: 'no-cache' });
-    if (!response.ok) throw new Error(`Cannot load the skin catalog (${response.status}): ${path}`);
-    return await response.text();
+    const url = resolveHref(path);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), catalogFetchTimeoutMs);
+    try {
+        const response = await fetch(url, { cache: 'no-cache', signal: controller.signal });
+        if (!response.ok) throw new Error(`Cannot load the skin catalog (${response.status}): ${path}`);
+        return await response.text();
+    } catch (e) {
+        const name = e?.name || '';
+        if (name === 'AbortError') throw new Error(`Cannot load the skin catalog (timeout): ${path}`);
+        throw e;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 function hrefMatches(link, href) {
-    return new URL(link.href).pathname.endsWith('/' + href.replace(/^\//, ''));
+    if (!href) return false;
+    return link.href === resolveHref(href);
 }
 
 /** Adds the stylesheet once and resolves when it has loaded (or failed; the page stays usable on defaults). */
@@ -47,7 +71,7 @@ function ensureStylesheet(kind, href) {
     return new Promise(resolve => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = new URL(href, assetBase).href;
+        link.href = resolveHref(href);
         link.dataset.masaSkinCss = kind;
         link.addEventListener('load', resolve, { once: true });
         link.addEventListener('error', resolve, { once: true });

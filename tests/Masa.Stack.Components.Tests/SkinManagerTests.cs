@@ -314,6 +314,38 @@ public class SkinManagerTests
         Assert.Equal("_content/Masa.Skins/skins/test/tokens.css", fixture.Js.LastPrepare![0]);
     }
 
+    [Fact]
+    public async Task AMicroFrontendUsesCdnCatalogWhenConfigured()
+    {
+        const string cdn = "https://static.example.com/masa-skins/stable/skins.json";
+        await using var fixture = new Fixture(isMicroFrontend: true, configure: o => o.CdnCatalogUrl = cdn);
+        await fixture.Manager.SelectAsync("test");
+        Assert.Equal(cdn, fixture.Js.LastCatalogPath);
+        Assert.Equal("https://static.example.com/masa-skins/stable/skins/test/tokens.css", fixture.Js.LastPrepare![0]);
+        Assert.Equal("https://static.example.com/masa-skins/stable/base.css", fixture.Js.LastPrepare![1]);
+    }
+
+    [Fact]
+    public async Task AnExplicitCatalogPathStillWinsOverTheCdnUrl()
+    {
+        await using var fixture = new Fixture(isMicroFrontend: true, configure: o =>
+        {
+            o.CdnCatalogUrl = "https://static.example.com/masa-skins/stable/skins.json";
+            o.CatalogPath = SkinCatalogOptions.HostCatalogPath;
+        });
+        await fixture.Manager.SelectAsync("test");
+        Assert.Equal("_content/Masa.Skins/skins.json", fixture.Js.LastCatalogPath);
+    }
+
+    [Fact]
+    public async Task ACdnUrlThatEndsWithASlashIsCompletedWithSkinsJson()
+    {
+        await using var fixture = new Fixture(isMicroFrontend: true, configure: o => o.CdnCatalogUrl = "https://static.example.com/masa-skins/stable/");
+        await fixture.Manager.SelectAsync("test");
+        Assert.Equal("https://static.example.com/masa-skins/stable/skins.json", fixture.Js.LastCatalogPath);
+        Assert.Equal("https://static.example.com/masa-skins/stable/skins/test/tokens.css", fixture.Js.LastPrepare![0]);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly ServiceProvider _provider;
